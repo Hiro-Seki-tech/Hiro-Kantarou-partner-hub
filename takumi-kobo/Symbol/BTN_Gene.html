@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PLIPボタンビルダー v6.5</title>
+<title>PLIPボタンビルダー v6.9</title>
 <style>
 :root {
   color-scheme: dark;
@@ -156,7 +156,7 @@ code {
   background: linear-gradient(135deg, #f59e0b, #facc15);
   box-shadow: 0 8px 22px rgba(245,158,11,.18);
 }
-.state-panel[hidden] { display: none; }
+[data-editor-tab][hidden], [data-preview-state][hidden], [data-transition-block][hidden], #standard-roles[hidden], #jukebox-roles[hidden], .state-panel[hidden], #theme-format-setting[hidden], #jukebox-settings[hidden], #standard-music-note[hidden], #jukebox-music-note[hidden] { display: none; }
 .drop-zone {
   margin-bottom: 10px;
   padding: 14px;
@@ -480,10 +480,10 @@ code {
 <div class="builder">
   <header class="header">
     <div>
-      <h1>✨ PLIPボタンビルダー v6.5</h1>
-      <p>3段階SVG・画像・動画、遷移ごとのクリック音、自由な枠色、押下演出、安定した音楽ループをまとめて設定し、完成HTMLを保存します。</p>
+      <h1>✨ PLIPボタンビルダー v6.9</h1>
+      <p>通常型3段階／JUKEBOX型2段階のSVG・画像・動画、遷移ごとのクリック音、自由な枠色、押下演出、安定した音楽ループをまとめて設定し、完成HTMLを保存します。</p>
     </div>
-    <div class="version">Version 6.5 · 2026.10</div>
+    <div class="version">Version 6.9 · 2026.12</div>
   </header>
 
   <div class="layout">
@@ -494,6 +494,19 @@ code {
         <label class="field-label" for="filename-input">作品タイトル</label>
         <input id="filename-input" class="input" type="text" placeholder="例：NOPERA" autocomplete="off">
         <div style="margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6">通常版：タイトル_button.html ／ LINK HP対応版：タイトル_button_link.html</div>
+
+        <div style="margin-top:14px">
+          <label class="field-label" for="music-mode-select">ボタン作成モード</label>
+          <select id="music-mode-select" class="select">
+            <option value="standard" selected>通常型（従来の固定ファイル名方式）</option>
+            <option value="jukebox">JUKEBOX型（playlist.json参照方式）</option>
+          </select>
+          <div id="jukebox-settings" class="transition-block" hidden>
+            <div class="transition-heading">音楽ファイルの参照先（自動）</div>
+            <div style="color:var(--muted);font-size:12px;line-height:1.7">通常版：作品の <code>music/playlist.json</code><br>LINK HP対応版：LINK HPから指定された音楽フォルダ内の <code>playlist.json</code><br>音楽とJSONは同じmusicフォルダに配置してください。参照先の入力は不要です。</div>
+            <div style="margin-top:8px;color:var(--muted);font-size:11px;line-height:1.6">初期状態はランダム再生OFF。クリックでONにするとJSONの全登録曲から抽選し、終了3秒後に次の曲を再生します。BGM・主題歌の区別はありません。JUKEBOX本体から停止通知を受けるとOFFに戻ります。</div>
+          </div>
+        </div>
 
         <div class="grid-two" style="margin-top:12px">
           <label>
@@ -514,12 +527,13 @@ code {
           <div>
             <span class="field-label">音楽の役割</span>
             <div class="note" style="padding:9px 11px">
-              状態1：BGMをランダム再生<br>
+              <span id="standard-roles">状態1：BGMをランダム再生<br>
               状態2：主題歌を連続ランダム再生<br>
-              状態3：音楽オフ
+              状態3：音楽オフ</span>
+              <span id="jukebox-roles" hidden>状態1：ランダム再生OFF（初期状態）<br>状態2：全登録曲を連続ランダム再生</span>
             </div>
 
-            <label style="display:block;margin-top:12px">
+            <label id="theme-format-setting" style="margin-top:12px;display:block">
               <span class="field-label">主題歌（song系）のファイル形式</span>
               <select id="theme-format-select" class="select">
                 <option value="mp3" selected>MP3（Suno向け）</option>
@@ -529,14 +543,14 @@ code {
           </div>
         </div>
         <div style="margin-top:14px">
-          <label class="field-label" for="music-volume-input">BGM・主題歌の音量：<output id="music-volume-value" for="music-volume-input">35%</output></label>
+          <label class="field-label" for="music-volume-input"><span id="music-volume-label">BGM・主題歌の音量</span>：<output id="music-volume-value" for="music-volume-input">35%</output></label>
           <input id="music-volume-input" type="range" min="0" max="100" step="1" value="35" style="width:100%;accent-color:var(--amber)" aria-label="BGM・主題歌の音量">
           <div style="color:var(--muted);font-size:11px;line-height:1.6">生成するボタンの音楽音量を設定します（初期値35%）。クリック音・読み上げ音声は対象外です。</div>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card-title"><span style="color:var(--violet)">▣</span> 3段階シンボル素材設定</h2>
+        <h2 class="card-title"><span style="color:var(--violet)">▣</span> <span id="symbol-settings-title">3段階シンボル素材設定</span></h2>
 
         <div class="tabs" role="tablist">
           <button type="button" class="tab active" data-editor-tab="0">状態1</button>
@@ -562,12 +576,15 @@ code {
       <div class="note">
         <strong style="color:#cbd5e1">2種類の出力：</strong>
         通常版は作品本体への組み込み用です。LINK HP対応版は、リンクHPから外部ファイルとして参照し、状態・曲名を親ページへ通知します。<br><br>
-        <strong style="color:#cbd5e1">音楽ファイル：</strong>
+         <span id="standard-music-note"><strong style="color:#cbd5e1">音楽ファイル：</strong>
         通常版HTMLと同じ場所に <code>music</code> フォルダを置き、
         <code>bgm.mp3</code>、<code>bgm1.mp3</code> と、
         上で選んだ形式の <code>song.mp3～song4.mp3</code> または
         <code>song.mp4～song4.mp4</code> を入れてください。
-        抽選した曲を直接再生し、失敗した場合だけ同じ形式の標準ファイルへ切り替えます。<br><br>
+        抽選した曲を直接再生し、失敗した場合だけ同じ形式の標準ファイルへ切り替えます。<br><br></span>
+         <span id="jukebox-music-note" hidden><strong style="color:#cbd5e1">JUKEBOX型の音楽ファイル：</strong>
+         生成HTMLと同じ場所に <code>music/</code> を置き、その中に <code>playlist.json</code> と音楽ファイルを配置してください。JSONは拡張子を含むファイル名の文字列配列です。BGM専用ファイルは不要です。<br>本体から <code>PLIP_STOP_AUDIO</code> または <code>PLIP_JUKEBOX_STOP_RANDOM</code> をiframeへ送信すると、ランダム再生を解除します。後者は停止完了通知 <code>PLIP_JUKEBOX_RANDOM_STOPPED</code> を返します。<br>
+         新曲追加時はJSONと音楽ファイルを更新し、ページを再読み込みしてください。JSONの取得にはGitHub PagesなどのHTTP(S)配信が必要です。LINK HPから <code>musicBase</code> が指定された場合は、その音楽フォルダ内の <code>playlist.json</code> と楽曲を参照します。<br><br></span>
          <strong style="color:#cbd5e1">シンボル素材：</strong>
          JPG・PNG・MP4は生成HTML内に埋め込みます。大きい動画ほど生成HTMLも大きくなります。動画の音声は常にOFFです。<br><br>
          <strong style="color:#cbd5e1">動画の初期画像：</strong>
@@ -651,6 +668,8 @@ code {
 (() => {
   const DEFAULT_COLORS = ["#FFD700", "#E2E8F0", "#EF4444"];
   const TRANSITION_NAMES = ["状態1 → 状態2", "状態2 → 状態3", "状態3 → 状態1"];
+  const JUKEBOX_TRANSITIONS = ["OFF → ランダム再生", "ランダム再生 → OFF"];
+  const JUKEBOX_SPEECH = ["ランダム再生", "音声をオフ"];
   const SPEECH_DEFAULTS = ["主題歌を再生", "音声をオフ", "静かな環境音"];
   const SOUND_OPTIONS = [
     ["click", "軽いクリック"],
@@ -667,6 +686,7 @@ code {
   ];
 
   let previewState = 0;
+  let editorJukeboxMode = false;
   let toastTimer = null;
   let previewAudioContext = null;
   const mediaAssets = [null, null, null];
@@ -746,7 +766,7 @@ code {
     ).join("");
 
     return `
-      <div class="transition-block">
+      <div class="transition-block" data-transition-block="${index}">
         <div class="transition-heading">${TRANSITION_NAMES[index]}</div>
 
         <div class="sound-row">
@@ -984,7 +1004,7 @@ code {
       stateButton.classList.toggle("active", stateIndex === index);
     });
 
-    $("#preview-status-label").textContent = `現在：状態${index + 1}`;
+    $("#preview-status-label").textContent = editorJukeboxMode ? (index === 0 ? "現在：ランダム再生OFF" : "現在：ランダム再生ON") : `現在：状態${index + 1}`;
 
     if (animate) runPreviewEffect();
   }
@@ -1082,7 +1102,7 @@ code {
     }
 
     if (setting.sound === "none") {
-      showToast(`${TRANSITION_NAMES[index]}：クリック音なし`);
+      showToast(`${(editorJukeboxMode ? JUKEBOX_TRANSITIONS : TRANSITION_NAMES)[index]}：クリック音なし`);
       return;
     }
 
@@ -1160,6 +1180,129 @@ code {
     return cleaned;
   }
 
+  // JUKEBOX専用。通常型の生成HTMLにはこの関数を出力しない。
+  function createJukeboxPlayer() {
+    let tracks = null;
+    let loading = null;
+
+    function playlistUrl() {
+      return new URL(musicPath("playlist.json"), document.baseURI);
+    }
+
+    function load() {
+      if (tracks !== null) return Promise.resolve(tracks);
+      if (loading) return loading;
+      loading = (async () => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(playlistUrl(), { cache: "no-store", signal: controller.signal });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const list = await response.json();
+          if (!Array.isArray(list)) throw new Error("文字列配列ではありません");
+          // ファイル名は加工せず保持し、パスや空文字などは除外する。
+          tracks = [...new Set(list.filter(name => typeof name === "string" &&
+            name.trim() && name !== "." && name !== ".." && !/[\\/\x00-\x1f]/.test(name)))];
+          return tracks;
+        } finally {
+          clearTimeout(timer);
+        }
+      })().finally(() => { loading = null; });
+      return loading;
+    }
+
+    function notifyTrack(trackUrl) {
+      if (LINK_MODE) window.parent.postMessage({
+        type: "PLIP_TRACK_PLAYING",
+        title: encodeURIComponent(linkCardTitle),
+        trackUrl,
+        buttonMode: "jukebox"
+      }, "*");
+    }
+
+    async function play(sessionId) {
+      const active = () => sessionId === musicSessionId && currentState === 1;
+      let list;
+      try {
+        // 事前取得済みならクリック直後に再生を開始できる。
+        list = tracks === null ? await load() : tracks;
+      } catch (error) {
+        if (active()) {
+          showToast("⚠️ playlist.jsonを読み込めません");
+          resetJukeboxToOff();
+        }
+        return;
+      }
+      if (!active()) return;
+      if (!list.length) {
+        showToast("⚠️ JUKEBOXに再生可能な登録曲がありません");
+        resetJukeboxToOff();
+        return;
+      }
+      const failed = new Set();
+      const dispose = audio => {
+        if (managedAudio !== audio) return;
+        audio.pause();
+        audio.remove();
+        managedAudio = null;
+      };
+      const playNext = async () => {
+        if (!active()) return;
+        const candidates = list.filter(name => !failed.has(name));
+        if (!candidates.length) {
+          showToast("⚠️ JUKEBOXの楽曲を再生できません");
+          resetJukeboxToOff();
+          return;
+        }
+        const name = randomChoice(candidates);
+        let source;
+        try { source = musicPath(encodeURIComponent(name)); }
+        catch (_) { failed.add(name); return playNext(); }
+        const audio = createManagedAudio(source, false);
+        let started = false;
+        let finished = false;
+        const owns = () => active() && managedAudio === audio && !finished;
+        const advance = (delay = 3000) => {
+          themeLoopTimer = setTimeout(() => {
+            themeLoopTimer = null;
+            playNext();
+          }, delay);
+        };
+        const fail = error => {
+          if (!owns()) return;
+          finished = true;
+          dispose(audio);
+          if (error && error.name === "NotAllowedError") {
+            showToast("⚠️ ブラウザにより音楽再生が制限されています");
+            resetJukeboxToOff();
+            return;
+          }
+          failed.add(name);
+          advance(0);
+        };
+        audio.addEventListener("ended", () => {
+          if (!owns()) return;
+          finished = true;
+          dispose(audio);
+          advance();
+        }, { once: true });
+        audio.addEventListener("error", () => {
+          if (started) fail(audio.error);
+        }, { once: true });
+        try {
+          await audio.play();
+          if (!owns()) return;
+          started = true;
+          notifyTrack(audio.currentSrc || audio.src || source);
+          showToast("🎵 JUKEBOX再生：" + name);
+        } catch (error) { fail(error); }
+      };
+      await playNext();
+    }
+
+    return { preload: () => load().catch(() => {}), play };
+  }
+
   function buildOutputHtml(isLinkMode = false) {
     const media = getResolvedMedia();
     if (!media[0]) {
@@ -1171,12 +1314,23 @@ code {
     const effect = $("#effect-select").value;
     const themeFormat = $("#theme-format-select").value === "mp4" ? "mp4" : "mp3";
     const musicVolume = Math.max(0, Math.min(100, Number($("#music-volume-input").value))) / 100;
+    const isJukebox = $("#music-mode-select").value === "jukebox";
+    const jukeboxSetup = isJukebox
+      ? "const jukebox = (" + createJukeboxPlayer.toString() + ")();"
+      : "";
 
     const states = [
       { svg: media[0].type === "svg" ? cleanAndOptimizeSvg(media[0].data) : "", mediaType: media[0].type, mediaData: media[0].type === "svg" ? "" : media[0].data, posterData: posters[0], color: colors[0], musicMode: "ambient" },
       { svg: media[1].type === "svg" ? cleanAndOptimizeSvg(media[1].data) : "", mediaType: media[1].type, mediaData: media[1].type === "svg" ? "" : media[1].data, posterData: posters[1], color: colors[1], musicMode: "theme" },
       { svg: media[2].type === "svg" ? cleanAndOptimizeSvg(media[2].data) : "", mediaType: media[2].type, mediaData: media[2].type === "svg" ? "" : media[2].data, posterData: posters[2], color: colors[2], musicMode: "silent" }
     ];
+
+    if (isJukebox) {
+      states[0].musicMode = "silent";
+      states[1].musicMode = "jukebox";
+      states.length = 2;
+      transitions.length = 2;
+    }
 
     const serializedStates =
       JSON.stringify(states).replace(/</g, "\\u003c");
@@ -1374,6 +1528,19 @@ body {
   const button = document.getElementById("plip-core-button");
   const stage = document.getElementById("plip-stage");
   const toast = document.getElementById("plip-toast");
+  ${jukeboxSetup}
+  ${isJukebox ? `function notifyJukeboxState() {
+    if (!LINK_MODE || window.parent === window) return;
+    window.parent.postMessage({ type: "PLIP_BUTTON_STATE", title: encodeURIComponent(linkCardTitle), buttonMode: "jukebox", stateValue: currentState === 1 ? 1 : 2 }, "*");
+  }
+  function resetJukeboxToOff() {
+    stopManagedMusic(false);
+    if (currentState !== 0) {
+      currentState = 0;
+      applyState(false, 0);
+    }
+    notifyJukeboxState();
+  }` : ""}
 
   function showToast(message) {
     toast.textContent = message;
@@ -1395,6 +1562,7 @@ body {
         .forEach(element => element.remove());
 
       targetDocument.querySelectorAll("iframe").forEach(frame => {
+        ${isJukebox ? "if (frame.contentWindow === window) return;" : ""}
         try {
           frame.contentWindow.postMessage({ type: "PLIP_STOP_AUDIO" }, "*");
         } catch (_) {}
@@ -1402,7 +1570,7 @@ body {
     } catch (_) {}
   }
 
-  function stopManagedMusic() {
+  function stopManagedMusic(${isJukebox ? "stopParent = false" : ""}) {
     musicSessionId += 1;
 
     if (themeLoopTimer) {
@@ -1422,7 +1590,7 @@ body {
     // LINK HP対応版では、他のiframeを止める役目は親LINK HPに任せる。
     // 子ボタンから parent.document を走査すると、GitHub Pagesなど
     // 同一オリジン環境で自分自身にも PLIP_STOP_AUDIO が返る場合がある。
-    if (!LINK_MODE) {
+    if (!LINK_MODE${isJukebox ? " && stopParent" : ""}) {
       try {
         if (window.parent && window.parent !== window) {
           stopMediaInDocument(window.parent.document);
@@ -1604,6 +1772,7 @@ body {
       return;
     }
 
+    ${isJukebox ? "if (state.musicMode === \"jukebox\") return jukebox.play(sessionId);" : ""}
     if (state.musicMode === "ambient") {
       const chosen = randomChoice([
         musicPath("bgm.mp3"),
@@ -1712,10 +1881,12 @@ body {
       "0 0 28px " + state.color +
       "55, 0 18px 45px rgba(0,0,0,.5)";
 
+    ${isJukebox ? 'button.setAttribute("aria-pressed", String(currentState === 1)); button.setAttribute("aria-label", currentState === 1 ? "ランダム再生ON（押すとOFF）" : "ランダム再生OFF（押すとON）");' : ""}
     runEffect();
 
     if (withSound) {
-       stopManagedMusic();
+       stopManagedMusic(${isJukebox ? "currentState === 1" : ""});
+      ${isJukebox ? 'if (currentState === 1 && !LINK_MODE && window.parent !== window) window.parent.postMessage({ type: "PLIP_JUKEBOX_RANDOM_ON" }, "*");' : ""}
       playClickSound(TRANSITIONS[transitionIndex]);
       const visualVideo = stage.querySelector("video[data-plip-visual-video]");
       if (visualVideo) visualVideo.play().catch(() => {});
@@ -1726,25 +1897,36 @@ body {
   button.addEventListener("click", () => {
     const transitionIndex = currentState;
     currentState = (currentState + 1) % STATES.length;
-    applyState(true, transitionIndex);
+    ${isJukebox ? "" : "applyState(true, transitionIndex);"}
 
     if (LINK_MODE && window.parent && window.parent !== window) {
       window.parent.postMessage({
         type: "PLIP_BUTTON_CLICK",
         title: encodeURIComponent(linkCardTitle),
-        stateValue: currentState
+        stateValue: ${isJukebox ? "currentState === 0 ? 2 : 1, buttonMode: \"jukebox\"" : "currentState"}
       }, "*");
     }
+    ${isJukebox ? "applyState(true, transitionIndex);" : ""}
   });
 
-  window.addEventListener("message", event => {
+  ${isJukebox ? `window.addEventListener("message", event => {
+    if (event.source !== window.parent || window.parent === window || !event.data) return;
+    const type = event.data.type;
+    if (type === "PLIP_BUTTON_STATE_REQUEST") { notifyJukeboxState(); return; }
+    if (type !== "PLIP_STOP_AUDIO" && type !== "PLIP_JUKEBOX_STOP_RANDOM") return;
+    resetJukeboxToOff();
+    if (type === "PLIP_JUKEBOX_STOP_RANDOM") {
+      event.source.postMessage({ type: "PLIP_JUKEBOX_RANDOM_STOPPED", requestId: event.data.requestId }, event.origin === "null" ? "*" : event.origin);
+    }
+  });` : `window.addEventListener("message", event => {
     if (event.data && event.data.type === "PLIP_STOP_AUDIO") {
        stopManagedMusic();
       stage.querySelectorAll("video[data-plip-visual-video]").forEach(video => video.pause());
     }
-  });
+  });`}
 
   applyState(false, 0);
+  ${isJukebox ? "notifyJukeboxState(); jukebox.preload();" : ""}
 })();
 `;
 
@@ -1753,12 +1935,12 @@ body {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PLIP 3段階連動ボタン v5</title>
+<title>${isJukebox ? "PLIP JUKEBOX 2状態ボタン" : "PLIP 3段階連動ボタン v5"}</title>
 <style>${outputCss}</style>
 </head>
 <body>
 <div class="plip-wrap">
-  <button id="plip-core-button" type="button" aria-label="PLIP 3段階連動ボタン">
+  <button id="plip-core-button" type="button" aria-label="${isJukebox ? "PLIP JUKEBOX 2状態ボタン" : "PLIP 3段階連動ボタン"}">
     <span id="plip-stage"></span>
   </button>
   ${bubbleMarkup}
@@ -1814,7 +1996,7 @@ body {
   });
 
   $("#preview-button").addEventListener("click", () => {
-    setPreviewState((previewState + 1) % 3, true);
+    setPreviewState((previewState + 1) % (editorJukeboxMode ? 2 : 3), true);
   });
 
   $("#effect-select").addEventListener("change", runPreviewEffect);
@@ -1898,6 +2080,44 @@ body {
       previewClickSound(index);
     });
   });
+
+  function updateMusicMode() {
+    const isJukebox = $("#music-mode-select").value === "jukebox";
+    $("#jukebox-settings").hidden = !isJukebox;
+    $("#theme-format-setting").hidden = isJukebox;
+    $("#standard-music-note").hidden = isJukebox;
+    $("#jukebox-music-note").hidden = !isJukebox;
+    $("#standard-roles").hidden = isJukebox;
+    $("#jukebox-roles").hidden = !isJukebox;
+    $("#symbol-settings-title").textContent = isJukebox ? "2段階シンボル素材設定" : "3段階シンボル素材設定";
+    $("#music-volume-label").textContent = isJukebox ? "ランダム再生の音量" : "BGM・主題歌の音量";
+    const labels = isJukebox ? ["OFF", "ランダム再生ON", "状態3"] : ["状態1", "状態2", "状態3"];
+    for (const attr of ["data-editor-tab", "data-preview-state"]) {
+      $$(`[${attr}]`).forEach((item, i) => {
+        item.hidden = isJukebox && i === 2;
+        item.textContent = labels[i];
+      });
+    }
+    $(".tabs").style.gridTemplateColumns = isJukebox ? "repeat(2, 1fr)" : "";
+    $$('[data-state-panel]').forEach((panel, i) => {
+      panel.querySelector('.field-label').textContent = isJukebox
+        ? ["ランダム再生OFFの素材（初期表示）", "ランダム再生ONの素材", "2回押した後に表示する素材"][i]
+        : ["最初に表示する素材", "1回押した後に表示する素材", "2回押した後に表示する素材"][i];
+    });
+    $$('[data-transition-block]').forEach((block, i) => {
+      block.hidden = isJukebox && i === 2;
+      block.querySelector('.transition-heading').textContent = (isJukebox && i < 2 ? JUKEBOX_TRANSITIONS : TRANSITION_NAMES)[i];
+      const input = block.querySelector('[data-speech-text]');
+      if (i < 2 && editorJukeboxMode !== isJukebox && input.value === (editorJukeboxMode ? JUKEBOX_SPEECH : SPEECH_DEFAULTS)[i]) {
+        input.value = (isJukebox ? JUKEBOX_SPEECH : SPEECH_DEFAULTS)[i];
+      }
+    });
+    editorJukeboxMode = isJukebox;
+    if (isJukebox && $('[data-editor-tab="2"]').classList.contains('active')) switchEditorTab(0);
+    setPreviewState(isJukebox && previewState === 2 ? 0 : previewState, false);
+  }
+  $("#music-mode-select").addEventListener("change", updateMusicMode);
+  updateMusicMode();
 
   $("#music-volume-input").addEventListener("input", event => {
     $("#music-volume-value").textContent = event.target.value + "%";
