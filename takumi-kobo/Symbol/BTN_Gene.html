@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PLIPボタンビルダー v6.9</title>
+<title>PLIPボタンビルダー v7.0</title>
 <style>
 :root {
   color-scheme: dark;
@@ -480,10 +480,10 @@ code {
 <div class="builder">
   <header class="header">
     <div>
-      <h1>✨ PLIPボタンビルダー v6.9</h1>
+      <h1>✨ PLIPボタンビルダー v7.0</h1>
       <p>通常型3段階／JUKEBOX型2段階のSVG・画像・動画、遷移ごとのクリック音、自由な枠色、押下演出、安定した音楽ループをまとめて設定し、完成HTMLを保存します。</p>
     </div>
-    <div class="version">Version 6.9 · 2026.12</div>
+    <div class="version">Version 7.0 · 2026.12.11</div>
   </header>
 
   <div class="layout">
@@ -504,7 +504,7 @@ code {
           <div id="jukebox-settings" class="transition-block" hidden>
             <div class="transition-heading">音楽ファイルの参照先（自動）</div>
             <div style="color:var(--muted);font-size:12px;line-height:1.7">通常版：作品の <code>music/playlist.json</code><br>LINK HP対応版：LINK HPから指定された音楽フォルダ内の <code>playlist.json</code><br>音楽とJSONは同じmusicフォルダに配置してください。参照先の入力は不要です。</div>
-            <div style="margin-top:8px;color:var(--muted);font-size:11px;line-height:1.6">初期状態はランダム再生OFF。クリックでONにするとJSONの全登録曲から抽選し、終了3秒後に次の曲を再生します。BGM・主題歌の区別はありません。JUKEBOX本体から停止通知を受けるとOFFに戻ります。</div>
+            <div style="margin-top:8px;color:var(--muted);font-size:11px;line-height:1.6">初期状態はランダム再生OFF。クリックでONにするとJSONの全登録曲から抽選し、終了3秒後に次の曲を再生します。BGM・主題歌の区別はありません。JUKEBOX本体から停止通知を受けるとOFFに戻ります。対応するJUKEBOX本体内では本体が再生を担当し、下部プレイヤーと連動します。LINK HP上では従来どおりボタン自身が再生します。</div>
           </div>
         </div>
 
@@ -584,7 +584,7 @@ code {
         抽選した曲を直接再生し、失敗した場合だけ同じ形式の標準ファイルへ切り替えます。<br><br></span>
          <span id="jukebox-music-note" hidden><strong style="color:#cbd5e1">JUKEBOX型の音楽ファイル：</strong>
          生成HTMLと同じ場所に <code>music/</code> を置き、その中に <code>playlist.json</code> と音楽ファイルを配置してください。JSONは拡張子を含むファイル名の文字列配列です。BGM専用ファイルは不要です。<br>本体から <code>PLIP_STOP_AUDIO</code> または <code>PLIP_JUKEBOX_STOP_RANDOM</code> をiframeへ送信すると、ランダム再生を解除します。後者は停止完了通知 <code>PLIP_JUKEBOX_RANDOM_STOPPED</code> を返します。<br>
-         新曲追加時はJSONと音楽ファイルを更新し、ページを再読み込みしてください。JSONの取得にはGitHub PagesなどのHTTP(S)配信が必要です。LINK HPから <code>musicBase</code> が指定された場合は、その音楽フォルダ内の <code>playlist.json</code> と楽曲を参照します。<br><br></span>
+         対応JUKEBOX本体ではリンク参照URLに <code>plipPlayback=host</code> を指定し、本体の再生・停止・状態同期機能を使用します。この場合、音量は本体側の設定に従います。<br>新曲追加時はJSONと音楽ファイルを更新し、ページを再読み込みしてください。JSONの取得にはGitHub PagesなどのHTTP(S)配信が必要です。LINK HPから <code>musicBase</code> が指定された場合は、その音楽フォルダ内の <code>playlist.json</code> と楽曲を参照します。<br><br></span>
          <strong style="color:#cbd5e1">シンボル素材：</strong>
          JPG・PNG・MP4は生成HTML内に埋め込みます。大きい動画ほど生成HTMLも大きくなります。動画の音声は常にOFFです。<br><br>
          <strong style="color:#cbd5e1">動画の初期画像：</strong>
@@ -1508,6 +1508,7 @@ body {
   const LINK_MODE = ${serializedLinkMode};
   const MUSIC_VOLUME = ${serializedMusicVolume};
   const queryParams = new URLSearchParams(window.location.search);
+  ${isJukebox ? 'const delegatedPlayback = LINK_MODE && window.parent !== window && queryParams.get("plipPlayback") === "host";' : ""}
   const linkCardTitle = queryParams.get("title") || "作品";
   const requestedMusicBase = queryParams.get("musicBase") || "./music/";
 
@@ -1890,14 +1891,25 @@ body {
       playClickSound(TRANSITIONS[transitionIndex]);
       const visualVideo = stage.querySelector("video[data-plip-visual-video]");
       if (visualVideo) visualVideo.play().catch(() => {});
-      await playMusicForState(state);
+      ${isJukebox ? "if (!delegatedPlayback) " : ""}await playMusicForState(state);
     }
   }
 
   button.addEventListener("click", () => {
     const transitionIndex = currentState;
     currentState = (currentState + 1) % STATES.length;
-    ${isJukebox ? "" : "applyState(true, transitionIndex);"}
+    ${isJukebox ? `if (delegatedPlayback) {
+      const command = { type: "PLIP_JUKEBOX_HOST_REQUEST", on: currentState === 1 };
+      // 同一オリジンではクリックのユーザー操作権限を保って本体を呼ぶ。
+      let delivered = false;
+      try {
+        if (typeof window.parent.PLIP_JUKEBOX_HOST_REQUEST === "function")
+          delivered = window.parent.PLIP_JUKEBOX_HOST_REQUEST(window, command) === true;
+      } catch (_) {}
+      if (!delivered) window.parent.postMessage(command, "*");
+      applyState(true, transitionIndex);
+      return;
+    }` : "applyState(true, transitionIndex);"}
 
     if (LINK_MODE && window.parent && window.parent !== window) {
       window.parent.postMessage({
@@ -1912,6 +1924,11 @@ body {
   ${isJukebox ? `window.addEventListener("message", event => {
     if (event.source !== window.parent || window.parent === window || !event.data) return;
     const type = event.data.type;
+    if (delegatedPlayback && type === "PLIP_JUKEBOX_HOST_STATE") {
+      const next = event.data.on === true ? 1 : 0;
+      if (currentState !== next) { currentState = next; applyState(false, 0); }
+      return;
+    }
     if (type === "PLIP_BUTTON_STATE_REQUEST") { notifyJukeboxState(); return; }
     if (type !== "PLIP_STOP_AUDIO" && type !== "PLIP_JUKEBOX_STOP_RANDOM") return;
     resetJukeboxToOff();
@@ -1926,7 +1943,7 @@ body {
   });`}
 
   applyState(false, 0);
-  ${isJukebox ? "notifyJukeboxState(); jukebox.preload();" : ""}
+  ${isJukebox ? "notifyJukeboxState(); if (!delegatedPlayback) jukebox.preload();" : ""}
 })();
 `;
 
